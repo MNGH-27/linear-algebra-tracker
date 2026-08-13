@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>18.06 — 12-Week Study Tracker</title>
+<style>
+  :root{
+    --paper:#F5F1E6;
+    --paper-deep:#EDE7D6;
+    --line: rgba(27,42,74,0.09);
+    --line-strong: rgba(27,42,74,0.16);
+    --ink:#1B2A4A;
+    --ink-soft:#4C5A78;
+    --ink-faint:#8892A6;
+    --gold:#B8901F;
+    --gold-bright:#D9A62B;
+    --gold-wash: rgba(184,144,31,0.14);
+    --card:#FFFDF7;
+    --radius:2px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, var(--line) 27px, var(--line) 28px),
+      repeating-linear-gradient(90deg, transparent, transparent 27px, var(--line) 27px, var(--line) 28px),
+      var(--paper);
+    color:var(--ink);
+    font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    -webkit-font-smoothing:antialiased;
+    padding: 40px 20px 80px;
+  }
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  /* ---------- Header ---------- */
+  header{ margin-bottom: 36px; }
+  .eyebrow{
+    font-family: 'Courier New', ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  h1{
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1.1;
+    margin: 0 0 8px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  h1 em{ font-style: italic; color: var(--gold); }
+  .subtitle{
+    font-family: system-ui, -apple-system, sans-serif;
+    color: var(--ink-soft);
+    font-size: 14.5px;
+    max-width: 60ch;
+    line-height: 1.55;
+  }
+
+  /* ---------- Progress matrix (signature element) ---------- */
+  .matrix-panel{
+    display:flex;
+    align-items:center;
+    gap: 22px;
+    margin: 30px 0 34px;
+    padding: 22px 18px;
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    flex-wrap: wrap;
+  }
+  .bracket-row{ display:flex; align-items:stretch; }
+  .bracket{
+    width: 10px;
+    border: 3px solid var(--ink);
+    border-right: none;
+  }
+  .bracket.right{ border-right: 3px solid var(--ink); border-left:none; }
+  .matrix-grid{
+    display:grid;
+    grid-template-columns: repeat(4, 30px);
+    grid-template-rows: repeat(3, 46px);
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .mcell{
+    position:relative;
+    background: var(--paper-deep);
+    border: 1px solid var(--line-strong);
+    overflow:hidden;
+    cursor:default;
+  }
+  .mcell .fill{
+    position:absolute;
+    bottom:0; left:0; right:0;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    height: 0%;
+    transition: height .4s ease;
+  }
+  .mcell .num{
+    position:relative;
+    z-index:2;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:100%;
+    font-family: 'Courier New', ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+  }
+  .mcell.done .num{ color: var(--paper); font-weight:700; }
+  .matrix-stats{
+    font-family: system-ui, sans-serif;
+    flex: 1;
+    min-width: 200px;
+  }
+  .matrix-stats .big{
+    font-family: Georgia, serif;
+    font-size: 30px;
+    color: var(--ink);
+    line-height:1;
+  }
+  .matrix-stats .big span{ color: var(--gold); }
+  .matrix-stats .lbl{
+    font-size: 12px;
+    color: var(--ink-faint);
+    letter-spacing:0.04em;
+    margin-top: 6px;
+  }
+  .bar-outer{
+    margin-top: 12px;
+    height: 6px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line-strong);
+    width: 100%;
+    max-width: 320px;
+  }
+  .bar-inner{
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+    transition: width .4s ease;
+  }
+
+  /* ---------- Week cards ---------- */
+  .weeks{ display:flex; flex-direction:column; gap:10px; }
+  details.week{
+    background: var(--card);
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--paper-deep);
+    transition: border-left-color .3s ease;
+  }
+  details.week[data-status="done"]{ border-left-color: var(--gold); }
+  details.week[data-status="current"]{ border-left-color: var(--ink); }
+  details.week summary{
+    list-style:none;
+    cursor:pointer;
+    padding: 16px 18px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  details.week summary::-webkit-details-marker{ display:none; }
+  .wk-num{
+    font-family:'Courier New', ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    width: 46px;
+    flex-shrink:0;
+  }
+  .wk-title{
+    flex:1;
+    min-width: 160px;
+    font-size: 17px;
+  }
+  .wk-status-tag{
+    font-family: system-ui, sans-serif;
+    font-size: 10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color: var(--ink-faint);
+    padding: 3px 8px;
+    border: 1px solid var(--line-strong);
+    white-space:nowrap;
+  }
+  details.week[data-status="done"] .wk-status-tag{ color:#fff; background:var(--gold); border-color:var(--gold); }
+  details.week[data-status="current"] .wk-status-tag{ color:#fff; background:var(--ink); border-color:var(--ink); }
+  .wk-mini-bar{
+    width: 70px;
+    height:5px;
+    background:var(--paper-deep);
+    border:1px solid var(--line-strong);
+    flex-shrink:0;
+  }
+  .wk-mini-fill{ height:100%; background:var(--gold); width:0%; }
+  .chev{
+    font-family: monospace;
+    color: var(--ink-faint);
+    transition: transform .2s ease;
+    flex-shrink:0;
+  }
+  details[open] .chev{ transform: rotate(90deg); }
+
+  .wk-body{
+    padding: 4px 18px 22px 78px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .meta-row{
+    display:flex; flex-wrap:wrap; gap: 6px 22px;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--line-strong);
+  }
+  .meta-row div span.k{
+    color: var(--gold);
+    font-weight:700;
+    text-transform:uppercase;
+    font-size: 10.5px;
+    letter-spacing:0.05em;
+    display:block;
+    margin-bottom: 2px;
+    font-family:'Courier New', ui-monospace, monospace;
+  }
+  .watch-for{
+    font-style: italic;
+    font-family: Georgia, serif;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    margin: 0 0 14px;
+    padding-left: 10px;
+    border-left: 2px solid var(--gold-wash);
+  }
+
+  .checklist{ display:flex; flex-direction:column; gap: 9px; margin-bottom: 16px;}
+  .item{
+    display:flex;
+    align-items:flex-start;
+    gap: 10px;
+    font-size: 14px;
+    line-height:1.45;
+    cursor:pointer;
+  }
+  .item input{
+    appearance:none;
+    -webkit-appearance:none;
+    width:16px; height:16px;
+    border: 1.5px solid var(--ink-soft);
+    background: var(--card);
+    margin-top:2px;
+    flex-shrink:0;
+    cursor:pointer;
+    position:relative;
+  }
+  .item input:checked{
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+  .item input:checked::after{
+    content:"";
+    position:absolute;
+    left:4px; top:1px;
+    width:5px; height:9px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(40deg);
+  }
+  .item span{ flex:1; }
+  .item.checked span{ color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+  .item input:focus-visible{ outline: 2px solid var(--ink); outline-offset:2px; }
+
+  .notes-lbl{
+    font-size: 10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color: var(--ink-faint);
+    font-family:'Courier New', ui-monospace, monospace;
+    margin-bottom:6px;
+  }
+  textarea{
+    width:100%;
+    min-height: 54px;
+    resize: vertical;
+    background: var(--paper);
+    border: 1px solid var(--line-strong);
+    padding: 8px 10px;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  textarea:focus-visible{ outline: 2px solid var(--ink); outline-offset:1px; }
+
+  /* ---------- Footer / reset ---------- */
+  .foot{
+    margin-top: 34px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap: 12px;
+    flex-wrap:wrap;
+    font-family: system-ui, sans-serif;
+  }
+  .foot p{ font-size: 12px; color: var(--ink-faint); margin:0; }
+  button.reset{
+    font-family: 'Courier New', ui-monospace, monospace;
+    font-size: 11.5px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-soft);
+    padding: 8px 14px;
+    cursor:pointer;
+  }
+  button.reset:hover{ border-color: var(--ink); color: var(--ink); }
+
+  .confirm-box{
+    display:none;
+    align-items:center;
+    gap:10px;
+    font-family: system-ui, sans-serif;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .confirm-box.show{ display:flex; }
+  .confirm-box button{
+    font-family: 'Courier New', ui-monospace, monospace;
+    font-size: 11px;
+    padding: 6px 10px;
+    border:1px solid var(--line-strong);
+    background: var(--card);
+    cursor:pointer;
+  }
+  .confirm-box button.yes{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  @media (max-width: 520px){
+    .wk-body{ padding-left: 18px; }
+    .matrix-grid{ grid-template-columns: repeat(4, 24px); grid-template-rows: repeat(3, 38px); }
+    .bracket{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Introduction to Linear Algebra · Strang, 5th Ed.</div>
+    <h1>12 Weeks to <em>Ax = b</em></h1>
+    <p class="subtitle">A tracker for the textbook, the MIT 18.06 lecture series, and the Solutions Manual, coordinated week by week. Check off each lecture, reading, and problem set as you complete it — your progress is saved automatically.</p>
+  </header>
+
+  <div class="matrix-panel">
+    <div class="bracket-row">
+      <div class="bracket"></div>
+      <div class="matrix-grid" id="matrixGrid"></div>
+      <div class="bracket right"></div>
+    </div>
+    <div class="matrix-stats">
+      <div class="big"><span id="weeksDone">0</span>/12 <span style="font-size:16px; color:var(--ink-faint); font-weight:400;">weeks complete</span></div>
+      <div class="lbl" id="taskStat">0 of 0 tasks done</div>
+      <div class="bar-outer"><div class="bar-inner" id="overallBar"></div></div>
+    </div>
+  </div>
+
+  <div class="weeks" id="weeksContainer"></div>
+
+  <div class="foot">
+    <p>Progress is stored privately for this artifact and persists across sessions.</p>
+    <div>
+      <button class="reset" id="resetBtn">Reset all progress</button>
+      <div class="confirm-box" id="confirmBox">
+        <span>Erase everything?</span>
+        <button class="yes" id="confirmYes">Yes, reset</button>
+        <button id="confirmNo">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const WEEKS = [
+  {
+    title: "Vectors, Linear Combinations, and Dot Products",
+    reading: "Ch 1.1 & 1.2 (Pages 2–21)",
+    videos: ["Lecture 1: The Geometry of Linear Equations", "Lecture 2: An Overview of Key Ideas"],
+    watchFor: "Vector addition and the concept of \"linear combinations\" (cv + dw).",
+    solutions: "Ch 1.1 (Page 8); Ch 1.2 (Page 20)."
+  },
+  {
+    title: "Matrices & Gauss Elimination",
+    reading: "Ch 1.3 (Pages 22–30) & Ch 2.1 to 2.3 (Pages 31–69)",
+    videos: ["Lecture 3: Elimination with Matrices", "Lecture 4: Multiplication and Inverse Matrices"],
+    watchFor: "The row picture vs. the column picture.",
+    solutions: "Ch 1.3 (Page 26); Ch 2.1 to 2.3."
+  },
+  {
+    title: "Inverse Matrices & LU Factorization",
+    reading: "Ch 2.4 to 2.6 (Pages 70–108)",
+    videos: ["Lecture 5: Factorization into A = LU"],
+    watchFor: "How elimination steps are captured in the lower triangular matrix L.",
+    solutions: "Ch 2.4 to 2.6."
+  },
+  {
+    title: "Transposes, Permutations, and Vector Spaces",
+    reading: "Ch 2.7 (Pages 109–122) & Ch 3.1 (Pages 123–134)",
+    videos: ["Lecture 6: Transposes, Permutations, Vector Spaces"],
+    watchFor: "The definition of a subspace and the zero vector requirement.",
+    solutions: "Ch 2.7 (Page 116); Ch 3.1."
+  },
+  {
+    title: "Nullspaces & Solving Ax = b",
+    reading: "Ch 3.2 & 3.3 (Pages 135–163)",
+    videos: ["Lecture 7: Column Space and Nullspace", "Lecture 8: Solving Ax = 0", "Lecture 9: Solving Ax = b"],
+    watchFor: "Pivot variables and special solutions.",
+    solutions: "Ch 3.2 & 3.3."
+  },
+  {
+    title: "Independence, Basis, and Dimension",
+    reading: "Ch 3.4 & 3.5 (Pages 164–193)",
+    videos: ["Lecture 10: Independence, Basis and Dimension", "Lecture 11: The Four Fundamental Subspaces"],
+    watchFor: "The Fundamental Theorem of Linear Algebra.",
+    solutions: "Ch 3.4 & 3.5."
+  },
+  {
+    title: "Orthogonality & Projections",
+    reading: "Ch 4.1 & 4.2 (Pages 194–218)",
+    videos: ["Lecture 14: Orthogonal Vectors and Subspaces", "Lecture 15: Projections onto Subspaces"],
+    watchFor: "The 90-degree requirement where dot products equal zero.",
+    solutions: "Ch 4.1 & 4.2."
+  },
+  {
+    title: "Least Squares & Gram-Schmidt",
+    reading: "Ch 4.3 & 4.4 (Pages 219–246)",
+    videos: ["Lecture 16: Projection Matrices and Least Squares", "Lecture 17: Orthogonal Matrices and Gram-Schmidt"],
+    watchFor: "The importance of the matrix AᵀA.",
+    solutions: "Ch 4.3 & 4.4."
+  },
+  {
+    title: "Determinants",
+    reading: "Ch 5.1 to 5.3 (Pages 247–287)",
+    videos: ["Lecture 18: Properties of Determinants", "Lecture 19: Formulas and Cofactors", "Lecture 20: Cramer's Rule"],
+    watchFor: "How det A = 0 identifies singular matrices.",
+    solutions: "Ch 5.1 to 5.3."
+  },
+  {
+    title: "Eigenvalues, Eigenvectors, and Diagonalization",
+    reading: "Ch 6.1 to 6.3 (Pages 288–337)",
+    videos: ["Lecture 21: Eigenvalues and Eigenvectors", "Lecture 22: Diagonalization and Powers of A", "Lecture 23: Differential Equations"],
+    watchFor: "The key equation Ax = λx.",
+    solutions: "Ch 6.1 to 6.3."
+  },
+  {
+    title: "Positive Definite Matrices & SVD",
+    reading: "Ch 6.4, 6.5 (Pages 338–363) & Ch 7 (Pages 364–400)",
+    videos: ["Lecture 25: Symmetric Matrices", "Lecture 27: Positive Definite Matrices", "Lecture 29: Singular Value Decomposition"],
+    watchFor: "Image compression via SVD.",
+    solutions: "Ch 6.4, 6.5; Ch 7."
+  },
+  {
+    title: "Linear Transformations & Applications",
+    reading: "Ch 8.1 to 8.3 (Pages 401–429) & Ch 10.1 (Pages 452–461)",
+    videos: ["Lecture 12: Graphs and Networks", "Lecture 30: Linear Transformations", "Lecture 31: Change of Basis", "Lecture 32: Pseudoinverses"],
+    watchFor: "Geometry without axes.",
+    solutions: "Ch 8; Ch 10.1."
+  }
+];
+
+// Build the fixed checklist for a week: one item per video, plus 4 process items.
+function buildItems(w){
+  const items = w.videos.map(v => "Watch — " + v);
+  items.push("Read section summaries first, then " + w.reading);
+  items.push("Attempt the problem sets by hand, without looking at the Solutions Manual");
+  items.push("Verify answers against the Solutions Manual: " + w.solutions);
+  items.push("End-of-week review: reread section summaries + attempt the Challenge Problems");
+  return items;
+}
+WEEKS.forEach(w => w.items = buildItems(w));
+
+const STORAGE_KEY = "linalg-18.06-tracker-v1";
+let state = { checks: {}, notes: {} };
+
+function itemKey(wi, ii){ return "w" + wi + "-i" + ii; }
+
+function loadState(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){
+      const parsed = JSON.parse(saved);
+      state.checks = parsed.checks || {};
+      state.notes = parsed.notes || {};
+    }
+  }catch(e){
+    console.warn("Could not load saved progress:", e);
+  }
+}
+
+let saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){
+      console.error("Could not save progress:", e);
+    }
+  }, 200);
+}
+
+function weekProgress(wi){
+  const w = WEEKS[wi];
+  let done = 0;
+  w.items.forEach((_, ii) => { if(state.checks[itemKey(wi, ii)]) done++; });
+  return { done, total: w.items.length, pct: Math.round((done / w.items.length) * 100) };
+}
+
+function render(){
+  const container = document.getElementById("weeksContainer");
+  container.innerHTML = "";
+
+  let totalDone = 0, totalAll = 0, weeksComplete = 0;
+  let currentAssigned = false;
+
+  WEEKS.forEach((w, wi) => {
+    const prog = weekProgress(wi);
+    totalDone += prog.done;
+    totalAll += prog.total;
+    if(prog.pct === 100) weeksComplete++;
+
+    let status = "todo";
+    if(prog.pct === 100){ status = "done"; }
+    else if(!currentAssigned){ status = "current"; currentAssigned = true; }
+
+    const details = document.createElement("details");
+    details.className = "week";
+    details.dataset.status = status;
+    if(status === "current") details.open = true;
+
+    const summary = document.createElement("summary");
+    summary.innerHTML = `
+      <span class="chev">▸</span>
+      <span class="wk-num">WEEK ${String(wi+1).padStart(2,'0')}</span>
+      <span class="wk-title">${w.title}</span>
+      <span class="wk-mini-bar"><span class="wk-mini-fill" style="width:${prog.pct}%"></span></span>
+      <span class="wk-status-tag">${status === "done" ? "Complete" : status === "current" ? "In progress" : "Not started"}</span>
+    `;
+    details.appendChild(summary);
+
+    const body = document.createElement("div");
+    body.className = "wk-body";
+    body.innerHTML = `
+      <div class="meta-row">
+        <div><span class="k">Textbook</span>${w.reading}</div>
+        <div><span class="k">Solutions Manual</span>${w.solutions}</div>
+      </div>
+      <p class="watch-for">Watch for: ${w.watchFor}</p>
+      <div class="checklist" data-week="${wi}"></div>
+      <div class="notes-lbl">Notes</div>
+      <textarea data-week-notes="${wi}" placeholder="Where did your logic diverge? Any concepts to revisit...">${state.notes[wi] || ""}</textarea>
+    `;
+
+    const checklist = body.querySelector(".checklist");
+    w.items.forEach((label, ii) => {
+      const key = itemKey(wi, ii);
+      const checked = !!state.checks[key];
+      const row = document.createElement("label");
+      row.className = "item" + (checked ? " checked" : "");
+      row.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""}><span>${label}</span>`;
+      row.querySelector("input").addEventListener("change", (e) => {
+        state.checks[key] = e.target.checked;
+        saveState();
+        render();
+        // keep this week's panel open after re-render
+        document.querySelectorAll("details.week")[wi].open = true;
+      });
+      checklist.appendChild(row);
+    });
+
+    body.querySelector("textarea").addEventListener("input", (e) => {
+      state.notes[wi] = e.target.value;
+      saveState();
+    });
+
+    details.appendChild(body);
+    container.appendChild(details);
+  });
+
+  document.getElementById("weeksDone").textContent = weeksComplete;
+  document.getElementById("taskStat").textContent = `${totalDone} of ${totalAll} tasks done`;
+  document.getElementById("overallBar").style.width = totalAll ? (totalDone/totalAll*100) + "%" : "0%";
+
+  renderMatrix();
+}
+
+function renderMatrix(){
+  const grid = document.getElementById("matrixGrid");
+  grid.innerHTML = "";
+  WEEKS.forEach((w, wi) => {
+    const prog = weekProgress(wi);
+    const cell = document.createElement("div");
+    cell.className = "mcell" + (prog.pct === 100 ? " done" : "");
+    cell.title = `Week ${wi+1}: ${prog.done}/${prog.total} tasks`;
+    cell.innerHTML = `<div class="fill" style="height:${prog.pct}%"></div><div class="num">${wi+1}</div>`;
+    grid.appendChild(cell);
+  });
+}
+
+// Reset flow
+const resetBtn = document.getElementById("resetBtn");
+const confirmBox = document.getElementById("confirmBox");
+resetBtn.addEventListener("click", () => {
+  confirmBox.classList.add("show");
+  resetBtn.style.display = "none";
+});
+document.getElementById("confirmNo").addEventListener("click", () => {
+  confirmBox.classList.remove("show");
+  resetBtn.style.display = "inline-block";
+});
+document.getElementById("confirmYes").addEventListener("click", () => {
+  state = { checks: {}, notes: {} };
+  try{
+    localStorage.removeItem(STORAGE_KEY);
+  }catch(e){
+    console.error("Could not clear saved progress:", e);
+  }
+  render();
+  confirmBox.classList.remove("show");
+  resetBtn.style.display = "inline-block";
+});
+
+(function init(){
+  loadState();
+  render();
+})();
+</script>
+</body>
+</html>
