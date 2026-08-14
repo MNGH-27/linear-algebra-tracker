@@ -342,6 +342,152 @@
     .matrix-grid{ grid-template-columns: repeat(4, 24px); grid-template-rows: repeat(3, 38px); }
     .bracket{ display:none; }
   }
+
+/* ---------- Extra Responsive Improvements ---------- */
+@media (max-width: 900px){
+  body{
+    padding: 28px 14px 60px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:100%;
+  }
+
+  .matrix-panel{
+    flex-direction:column;
+    align-items:stretch;
+    gap:18px;
+    padding:18px 14px;
+  }
+
+  .bracket-row{
+    justify-content:center;
+    width:100%;
+  }
+
+  .matrix-grid{
+    grid-template-columns:repeat(4, minmax(28px, 1fr));
+    width:min(100%, 180px);
+  }
+
+  .matrix-stats{
+    width:100%;
+  }
+
+  .bar-outer{
+    max-width:none;
+  }
+
+  details.week summary{
+    padding:14px 12px;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .wk-num{
+    width:auto;
+  }
+
+  .wk-title{
+    flex-basis:calc(100% - 35px);
+    order:3;
+    font-size:16px;
+  }
+
+  .wk-mini-bar{
+    margin-left:auto;
+  }
+
+  .wk-status-tag{
+    order:4;
+  }
+
+  .wk-body{
+    padding:8px 14px 20px;
+  }
+
+  .meta-row{
+    flex-direction:column;
+    gap:12px;
+  }
+}
+
+@media (max-width: 520px){
+  body{
+    padding:20px 10px 50px;
+  }
+
+  h1{
+    font-size:30px;
+  }
+
+  .subtitle{
+    font-size:14px;
+  }
+
+  .matrix-grid{
+    grid-template-columns:repeat(4, 30px);
+    grid-template-rows:repeat(3, 36px);
+    gap:5px;
+  }
+
+  .mcell .num{
+    font-size:10px;
+  }
+
+  .matrix-stats .big{
+    font-size:24px;
+  }
+
+  details.week summary{
+    display:grid;
+    grid-template-columns:auto 1fr;
+    align-items:center;
+  }
+
+  .chev{
+    grid-row:1;
+  }
+
+  .wk-num{
+    grid-column:2;
+  }
+
+  .wk-title{
+    grid-column:1 / -1;
+    margin-top:8px;
+  }
+
+  .wk-mini-bar,
+  .wk-status-tag{
+    grid-column:1 / -1;
+    width:100%;
+  }
+
+  .foot{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  button.reset{
+    width:100%;
+  }
+
+  .confirm-box{
+    flex-direction:column;
+    align-items:stretch;
+  }
+
+  .confirm-box button{
+    width:100%;
+  }
+
+  textarea{
+    font-size:14px;
+  }
+}
+
 </style>
 </head>
 <body>
